@@ -1,0 +1,69 @@
+
+
+#include <LiquidCrystal.h>
+const int rs = 12, en = 11, d4 = 5, d5 = 4, d6 = 3, d7 = 2;
+LiquidCrystal lcd(rs, en, d4, d5, d6, d7);
+
+const int led1 = 6;
+const int led2 = 7; 
+const float T1 = 298.15;
+const float R1 = 4380.0;
+const float beta = 2518.075;
+
+void setup() {
+  Serial.begin(9600);
+  lcd.begin(16, 2);
+  pinMode(led1, OUTPUT);
+  pinMode(led2, OUTPUT);
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("V:");
+  lcd.setCursor(8, 0);
+  lcd.print("R:");
+  lcd.setCursor(0, 1);
+  lcd.print("Temp:");
+}
+
+void loop() {
+  int sensorValue = analogRead(A0);
+  float v3 = sensorValue * (5.0 / 1023.0);
+  if (v3 <= 0.05) {
+    v3 = 0.05; 
+  }
+  float R_Th = (12100.0 / v3) - 220.0; 
+  float T2 = 1.0 / ( (1.0 / T1) + (1.0 / beta) * log(R_Th / R1) );
+  float T2_celsius = T2 - 273.15;
+  if (T2_celsius < 24.0) {
+    digitalWrite(led1, HIGH);
+    digitalWrite(led2, LOW);
+  } 
+  else if (T2_celsius > 28.0) {
+    digitalWrite(led1, LOW);
+    digitalWrite(led2, HIGH);
+  } 
+  else {
+    digitalWrite(led1, LOW);
+    digitalWrite(led2, LOW);
+  }
+  Serial.print("V3: ");
+  Serial.print(v3, 3);
+  Serial.print(" V | ");
+  
+  Serial.print("R_Th: ");
+  Serial.print(R_Th, 1);
+  Serial.print(" Ohms | ");
+  
+  Serial.print("Temp: ");
+  Serial.print(T2_celsius, 1);
+  Serial.println(" C");
+  lcd.setCursor(2, 0);
+  lcd.print(v3, 2); 
+  lcd.setCursor(10, 0);
+  lcd.print(R_Th / 1000.0, 2);
+  lcd.print("k ");
+  lcd.setCursor(6, 1);
+  lcd.print(T2_celsius, 1);
+  lcd.print((char)223); // Degree symbol
+  lcd.print("C   ");
+  delay(1000);
+}
